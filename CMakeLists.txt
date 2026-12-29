@@ -1,7 +1,7 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.24)
 
 project(GaussQuad
-  VERSION 1.1.1
+  VERSION 1.2.0
   DESCRIPTION "Header-only C++ library for Gaussian quadrature"
   LANGUAGES CXX)
 
@@ -32,43 +32,41 @@ endif()
 
 option(GAUSSQUAD_BUILD_EXAMPLES "Build the GaussQuad examples" ${GAUSSQUAD_IS_TOP_LEVEL})
 option(GAUSSQUAD_BUILD_TESTS    "Build the GaussQuad tests"    ${GAUSSQUAD_IS_TOP_LEVEL})
-option(GAUSSQUAD_INSTALL        "Generate the GaussQuad install rules" ON)
+option(GAUSSQUAD_INSTALL        "Generate the GaussQuad install rules" ${GAUSSQUAD_IS_TOP_LEVEL})
 option(GAUSSQUAD_BUILD_DOCS     "Add a target building the Doxygen manual" OFF)
 
-# The NumericConcepts revision fetched when none is installed. The default is
-# main: the libraries are one author's and move together, so on a development
-# branch tracking main is the point, and every library that fetches
-# NumericConcepts asks for the same revision, whichever of them declares it
-# first. A release must name a state that can be rebuilt, so the commit that
-# tags a release sets this default to the commit it was tested against, and
-# the commit after it sets it back to main. It is a cache variable so that the
-# same can be done from outside:
+# The NumericConcepts revision fetched when none is installed. The default
+# is a fixed revision (a release's tag, or a commit), the one every library of
+# the family names for it, so that a build can be made again and does not
+# depend on which library declares the dependency first. It is a cache
+# variable so that another can be given from outside:
 #
-#   cmake -DGAUSSQUAD_NUMERICCONCEPTS_TAG=<commit> ...
-set(GAUSSQUAD_NUMERICCONCEPTS_TAG main CACHE STRING
+#   cmake -DGAUSSQUAD_NUMERICCONCEPTS_TAG=<tag or commit> ...
+set(GAUSSQUAD_NUMERICCONCEPTS_TAG v1.1.0 CACHE STRING
     "The NumericConcepts revision to fetch if none is installed")
 mark_as_advanced(GAUSSQUAD_NUMERICCONCEPTS_TAG)
 
 # --- Dependencies -----------------------------------------------------------
 #
-# NumericConcepts is the only dependency, and is itself header-only.  Prefer an
-# installed copy so that a downstream package can resolve it through
-# find_dependency; fall back to fetching one.
-
-find_package(NumericConcepts QUIET)
-if(NOT NumericConcepts_FOUND)
-  include(FetchContent)
-  FetchContent_Declare(
-    NumericConcepts
-    GIT_REPOSITORY https://github.com/da380/NumericConcepts.git
-    GIT_TAG ${GAUSSQUAD_NUMERICCONCEPTS_TAG}
-  )
-  FetchContent_MakeAvailable(NumericConcepts)
-  # FetchContent gives the bare target name; the export set needs the
-  # namespaced one that find_package would provide.
-  if(NOT TARGET NumericConcepts::NumericConcepts)
-    add_library(NumericConcepts::NumericConcepts ALIAS NumericConcepts)
-  endif()
+# NumericConcepts is the only dependency, and is itself header-only.
+# An installed NumericConcepts serves; a build tree that another project left
+# in the package registry does not. Otherwise the revision above is fetched.
+# A dependency fetched into this build installs itself only if its own switch
+# is on; when this library is to be installed, so must it be, or the exported
+# package would name one that is not there.
+if(GAUSSQUAD_INSTALL)
+  set(NUMERICCONCEPTS_INSTALL ON CACHE BOOL "Install NumericConcepts alongside GaussQuad")
+endif()
+include(FetchContent)
+FetchContent_Declare(
+  NumericConcepts
+  GIT_REPOSITORY https://github.com/da380/NumericConcepts.git
+  GIT_TAG ${GAUSSQUAD_NUMERICCONCEPTS_TAG}
+  SYSTEM
+  FIND_PACKAGE_ARGS NO_CMAKE_PACKAGE_REGISTRY NO_CMAKE_SYSTEM_PACKAGE_REGISTRY)
+FetchContent_MakeAvailable(NumericConcepts)
+if(NOT TARGET NumericConcepts::NumericConcepts)
+  add_library(NumericConcepts::NumericConcepts ALIAS NumericConcepts)
 endif()
 
 # --- The library ------------------------------------------------------------

@@ -119,6 +119,11 @@ The only dependency is [NumericConcepts](https://github.com/da380/NumericConcept
 which is found with `find_package` if installed and fetched otherwise.
 The tests additionally fetch GoogleTest, and nothing else.
 
+The revision of NumericConcepts that is fetched is always pinned:
+`GAUSSQUAD_NUMERICCONCEPTS_TAG` names a fixed one (a release's tag, or a
+commit), never a branch, and it is the one this version of GaussQuad was tested
+with. Another can be given with `-DGAUSSQUAD_NUMERICCONCEPTS_TAG=<tag or commit>`.
+
 To install and consume as a package:
 
 ```
